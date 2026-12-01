@@ -1,6 +1,6 @@
 name = "mizchi/mbts"
 
-version = "0.0.3"
+version = "0.0.4"
 
 import {
   "moonbitlang/parser@0.4.9",
