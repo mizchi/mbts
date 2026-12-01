@@ -10,7 +10,7 @@ type ApiClient
 
 pub struct ApiResponse {
   data : String
-  status : Int
+  status : Int32
 }
 
 pub enum Color {
@@ -35,7 +35,7 @@ pub enum Status {
 }
 
 pub struct User {
-  id : Int
+  id : Int32
   name : String
   email : String?
 }
@@ -43,4 +43,3 @@ pub struct User {
 // Type aliases
 
 // Traits
-

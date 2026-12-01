@@ -29,7 +29,17 @@ describe("generateDts with real packages", () => {
       expect(result).toMatchInlineSnapshot(`
         "// Generated from .mbti file - DO NOT EDIT
 
-        export function parse(arg0: string): any;
+        export function parse(arg0: string): any /* TODO: @json.Json */;
+
+        export interface ParseError_ParseError extends Error { readonly $tag: "ParseError"; readonly $0: ParseErrorData; }
+        export type ParseError = ParseError_ParseError;
+
+        export function parse_error$parse_error($0: ParseErrorData): ParseError_ParseError;
+
+
+        export function parse_error$output(arg0: ParseError, arg1: Logger): void;
+
+        export function parse_error$to_repr(arg0: ParseError): any /* TODO: @debug.Repr */;
 
         export function parse_error$to_string(arg0: ParseError): string;
 
@@ -47,10 +57,22 @@ describe("generateDts with real packages", () => {
         export function parse_error_data$invalid_ident_escape($0: Position): ParseErrorData_InvalidIdentEscape;
 
 
+        export function parse_error_data$equal(arg0: ParseErrorData, arg1: ParseErrorData): boolean;
+
+        export function parse_error_data$not_equal(arg0: ParseErrorData, arg1: ParseErrorData): boolean;
+
+        export function parse_error_data$to_repr(arg0: ParseErrorData): any /* TODO: @debug.Repr */;
+
         export interface Position {
           readonly line: number;
           readonly column: number;
-        }"
+        }
+
+        export function position$equal(arg0: Position, arg1: Position): boolean;
+
+        export function position$not_equal(arg0: Position, arg1: Position): boolean;
+
+        export function position$to_repr(arg0: Position): any /* TODO: @debug.Repr */;"
       `);
     });
   });
@@ -63,11 +85,41 @@ describe("generateDts with real packages", () => {
       expect(result).toMatchInlineSnapshot(`
         "// Generated from .mbti file - DO NOT EDIT
 
-        export function date_time(arg0: number, arg1: number, arg2: number, hour?: number, minute?: number, second?: number, nanosecond?: number, zone?: Zone): ZonedDateTime;
+        export function date_time(arg0: number, arg1: number, arg2: number, hour?: number, minute?: number, second?: number, nanosecond?: number, zone?: Zone, disambiguation?: Disambiguation): ZonedDateTime;
 
         export function fixed_zone(arg0: string, arg1: number, abbrev?: string, dst?: boolean): Zone;
 
+        export function local_zone(): Zone;
+
         export function unix(arg0: number, nanosecond?: number, zone?: Zone): ZonedDateTime;
+
+        export interface LocalZoneError_LocalZoneError extends Error { readonly $tag: "LocalZoneError"; readonly $0: number; readonly context: string; readonly message: string; }
+        export type LocalZoneError = LocalZoneError_LocalZoneError;
+
+        export function local_zone_error$local_zone_error($0: number, context: string, message: string): LocalZoneError_LocalZoneError;
+
+
+        export function local_zone_error$output(arg0: LocalZoneError, arg1: Logger): void;
+
+        export function local_zone_error$to_string(arg0: LocalZoneError): string;
+
+        export interface Disambiguation_Compatible { readonly $tag: "Compatible"; }
+        export interface Disambiguation_Earlier { readonly $tag: "Earlier"; }
+        export interface Disambiguation_Later { readonly $tag: "Later"; }
+        export interface Disambiguation_Reject { readonly $tag: "Reject"; }
+        export type Disambiguation = Disambiguation_Compatible | Disambiguation_Earlier | Disambiguation_Later | Disambiguation_Reject;
+
+        export const Disambiguation$Compatible: Disambiguation_Compatible;
+        export const Disambiguation$Earlier: Disambiguation_Earlier;
+        export const Disambiguation$Later: Disambiguation_Later;
+        export const Disambiguation$Reject: Disambiguation_Reject;
+
+
+        export function disambiguation$equal(arg0: Disambiguation, arg1: Disambiguation): boolean;
+
+        export function disambiguation$not_equal(arg0: Disambiguation, arg1: Disambiguation): boolean;
+
+        export function disambiguation$to_repr(arg0: Disambiguation): any /* TODO: @debug.Repr */;
 
         export interface Duration {
           readonly __brand: "Duration";
@@ -83,6 +135,12 @@ describe("generateDts with real packages", () => {
 
         export function duration$add_seconds(arg0: Duration, arg1: number): Duration;
 
+        export function duration$compare(arg0: Duration, arg1: Duration): number;
+
+        export function duration$equal(arg0: Duration, arg1: Duration): boolean;
+
+        export function duration$from_str(arg0: StringView): Duration;
+
         export function duration$from_string(arg0: string): Duration;
 
         export function duration$is_neg(arg0: Duration): boolean;
@@ -91,13 +149,27 @@ describe("generateDts with real packages", () => {
 
         export function duration$nanoseconds(arg0: Duration): number;
 
+        export function duration$not_equal(arg0: Duration, arg1: Duration): boolean;
+
         export function duration$of(hours?: number, minutes?: number, seconds?: number, nanoseconds?: number): Duration;
 
         export function duration$op_add(arg0: Duration, arg1: Duration): Duration;
 
+        export function duration$op_ge(arg0: Duration, arg1: Duration): boolean;
+
+        export function duration$op_gt(arg0: Duration, arg1: Duration): boolean;
+
+        export function duration$op_le(arg0: Duration, arg1: Duration): boolean;
+
+        export function duration$op_lt(arg0: Duration, arg1: Duration): boolean;
+
+        export function duration$output(arg0: Duration, arg1: Logger): void;
+
         export function duration$seconds(arg0: Duration): number;
 
         export function duration$to_nanoseconds(arg0: Duration): number;
+
+        export function duration$to_repr(arg0: Duration): any /* TODO: @debug.Repr */;
 
         export function duration$to_string(arg0: Duration): string;
 
@@ -106,6 +178,24 @@ describe("generateDts with real packages", () => {
         export function duration$with_seconds(arg0: Duration, arg1: number): Duration;
 
         export function duration$zero(): Duration;
+
+        export interface OffsetPolicy_Prefer { readonly $tag: "Prefer"; }
+        export interface OffsetPolicy_Ignore { readonly $tag: "Ignore"; }
+        export interface OffsetPolicy_Use { readonly $tag: "Use"; }
+        export interface OffsetPolicy_Reject { readonly $tag: "Reject"; }
+        export type OffsetPolicy = OffsetPolicy_Prefer | OffsetPolicy_Ignore | OffsetPolicy_Use | OffsetPolicy_Reject;
+
+        export const OffsetPolicy$Prefer: OffsetPolicy_Prefer;
+        export const OffsetPolicy$Ignore: OffsetPolicy_Ignore;
+        export const OffsetPolicy$Use: OffsetPolicy_Use;
+        export const OffsetPolicy$Reject: OffsetPolicy_Reject;
+
+
+        export function offset_policy$equal(arg0: OffsetPolicy, arg1: OffsetPolicy): boolean;
+
+        export function offset_policy$not_equal(arg0: OffsetPolicy, arg1: OffsetPolicy): boolean;
+
+        export function offset_policy$to_repr(arg0: OffsetPolicy): any /* TODO: @debug.Repr */;
 
         export interface Period {
           readonly __brand: "Period";
@@ -121,7 +211,11 @@ describe("generateDts with real packages", () => {
 
         export function period$add_years(arg0: Period, arg1: number): Period;
 
+        export function period$compare(arg0: Period, arg1: Period): number;
+
         export function period$days(arg0: Period): number;
+
+        export function period$equal(arg0: Period, arg1: Period): boolean;
 
         export function period$from_string(arg0: string): Period;
 
@@ -135,11 +229,25 @@ describe("generateDts with real packages", () => {
 
         export function period$negated(arg0: Period): Period;
 
+        export function period$not_equal(arg0: Period, arg1: Period): boolean;
+
         export function period$of(years?: number, months?: number, days?: number): Period;
 
         export function period$op_add(arg0: Period, arg1: Period): Period;
 
+        export function period$op_ge(arg0: Period, arg1: Period): boolean;
+
+        export function period$op_gt(arg0: Period, arg1: Period): boolean;
+
+        export function period$op_le(arg0: Period, arg1: Period): boolean;
+
+        export function period$op_lt(arg0: Period, arg1: Period): boolean;
+
         export function period$op_sub(arg0: Period, arg1: Period): Period;
+
+        export function period$output(arg0: Period, arg1: Logger): void;
+
+        export function period$to_repr(arg0: Period): any /* TODO: @debug.Repr */;
 
         export function period$to_string(arg0: Period): string;
 
@@ -169,6 +277,8 @@ describe("generateDts with real packages", () => {
 
         export function plain_date$add_years(arg0: PlainDate, arg1: number): PlainDate;
 
+        export function plain_date$compare(arg0: PlainDate, arg1: PlainDate): number;
+
         export function plain_date$day(arg0: PlainDate): number;
 
         export function plain_date$days_in_month(arg0: PlainDate): number;
@@ -177,9 +287,15 @@ describe("generateDts with real packages", () => {
 
         export function plain_date$days_in_year(arg0: PlainDate): number;
 
+        export function plain_date$equal(arg0: PlainDate, arg1: PlainDate): boolean;
+
         export function plain_date$era(arg0: PlainDate): string;
 
         export function plain_date$era_year(arg0: PlainDate): number;
+
+        export function plain_date$from_json(arg0: any /* TODO: @json.Json */, arg1: any /* TODO: @json.DecodeContext */): PlainDate;
+
+        export function plain_date$from_str(arg0: StringView): PlainDate;
 
         export function plain_date$from_string(arg0: string): PlainDate;
 
@@ -193,9 +309,25 @@ describe("generateDts with real packages", () => {
 
         export function plain_date$months_in_year(arg0: PlainDate): number;
 
+        export function plain_date$not_equal(arg0: PlainDate, arg1: PlainDate): boolean;
+
         export function plain_date$of(arg0: number, arg1: number, arg2: number): PlainDate;
 
+        export function plain_date$op_ge(arg0: PlainDate, arg1: PlainDate): boolean;
+
+        export function plain_date$op_gt(arg0: PlainDate, arg1: PlainDate): boolean;
+
+        export function plain_date$op_le(arg0: PlainDate, arg1: PlainDate): boolean;
+
+        export function plain_date$op_lt(arg0: PlainDate, arg1: PlainDate): boolean;
+
         export function plain_date$ordinal(arg0: PlainDate): number;
+
+        export function plain_date$output(arg0: PlainDate, arg1: Logger): void;
+
+        export function plain_date$to_json(arg0: PlainDate): any /* TODO: @json.Json */;
+
+        export function plain_date$to_repr(arg0: PlainDate): any /* TODO: @debug.Repr */;
 
         export function plain_date$to_string(arg0: PlainDate): string;
 
@@ -239,6 +371,8 @@ describe("generateDts with real packages", () => {
 
         export function plain_date_time$add_years(arg0: PlainDateTime, arg1: number): PlainDateTime;
 
+        export function plain_date_time$compare(arg0: PlainDateTime, arg1: PlainDateTime): number;
+
         export function plain_date_time$day(arg0: PlainDateTime): number;
 
         export function plain_date_time$days_in_month(arg0: PlainDateTime): number;
@@ -247,9 +381,15 @@ describe("generateDts with real packages", () => {
 
         export function plain_date_time$days_in_year(arg0: PlainDateTime): number;
 
+        export function plain_date_time$equal(arg0: PlainDateTime, arg1: PlainDateTime): boolean;
+
         export function plain_date_time$era(arg0: PlainDateTime): string;
 
         export function plain_date_time$era_year(arg0: PlainDateTime): number;
+
+        export function plain_date_time$from_json(arg0: any /* TODO: @json.Json */, arg1: any /* TODO: @json.DecodeContext */): PlainDateTime;
+
+        export function plain_date_time$from_str(arg0: StringView): PlainDateTime;
 
         export function plain_date_time$from_string(arg0: string): PlainDateTime;
 
@@ -267,15 +407,31 @@ describe("generateDts with real packages", () => {
 
         export function plain_date_time$nanosecond(arg0: PlainDateTime): number;
 
+        export function plain_date_time$not_equal(arg0: PlainDateTime, arg1: PlainDateTime): boolean;
+
         export function plain_date_time$of(arg0: number, arg1: number, arg2: number, hour?: number, minute?: number, second?: number, nanosecond?: number): PlainDateTime;
+
+        export function plain_date_time$op_ge(arg0: PlainDateTime, arg1: PlainDateTime): boolean;
+
+        export function plain_date_time$op_gt(arg0: PlainDateTime, arg1: PlainDateTime): boolean;
+
+        export function plain_date_time$op_le(arg0: PlainDateTime, arg1: PlainDateTime): boolean;
+
+        export function plain_date_time$op_lt(arg0: PlainDateTime, arg1: PlainDateTime): boolean;
 
         export function plain_date_time$ordinal(arg0: PlainDateTime): number;
 
+        export function plain_date_time$output(arg0: PlainDateTime, arg1: Logger): void;
+
         export function plain_date_time$second(arg0: PlainDateTime): number;
+
+        export function plain_date_time$to_json(arg0: PlainDateTime): any /* TODO: @json.Json */;
 
         export function plain_date_time$to_plain_date(arg0: PlainDateTime): PlainDate;
 
         export function plain_date_time$to_plain_time(arg0: PlainDateTime): PlainTime;
+
+        export function plain_date_time$to_repr(arg0: PlainDateTime): any /* TODO: @debug.Repr */;
 
         export function plain_date_time$to_string(arg0: PlainDateTime): string;
 
@@ -317,9 +473,17 @@ describe("generateDts with real packages", () => {
 
         export function plain_time$at_date(arg0: PlainTime, arg1: PlainDate): PlainDateTime;
 
+        export function plain_time$compare(arg0: PlainTime, arg1: PlainTime): number;
+
+        export function plain_time$equal(arg0: PlainTime, arg1: PlainTime): boolean;
+
+        export function plain_time$from_json(arg0: any /* TODO: @json.Json */, arg1: any /* TODO: @json.DecodeContext */): PlainTime;
+
         export function plain_time$from_nanosecond_of_day(arg0: number): PlainTime;
 
         export function plain_time$from_second_of_day(arg0: number): PlainTime;
+
+        export function plain_time$from_str(arg0: StringView): PlainTime;
 
         export function plain_time$from_string(arg0: string): PlainTime;
 
@@ -331,11 +495,27 @@ describe("generateDts with real packages", () => {
 
         export function plain_time$nanosecond_of_day(arg0: PlainTime): number;
 
+        export function plain_time$not_equal(arg0: PlainTime, arg1: PlainTime): boolean;
+
         export function plain_time$of(arg0: number, arg1: number, arg2: number, arg3: number): PlainTime;
+
+        export function plain_time$op_ge(arg0: PlainTime, arg1: PlainTime): boolean;
+
+        export function plain_time$op_gt(arg0: PlainTime, arg1: PlainTime): boolean;
+
+        export function plain_time$op_le(arg0: PlainTime, arg1: PlainTime): boolean;
+
+        export function plain_time$op_lt(arg0: PlainTime, arg1: PlainTime): boolean;
+
+        export function plain_time$output(arg0: PlainTime, arg1: Logger): void;
 
         export function plain_time$second(arg0: PlainTime): number;
 
         export function plain_time$second_of_day(arg0: PlainTime): number;
+
+        export function plain_time$to_json(arg0: PlainTime): any /* TODO: @json.Json */;
+
+        export function plain_time$to_repr(arg0: PlainTime): any /* TODO: @debug.Repr */;
 
         export function plain_time$to_string(arg0: PlainTime): string;
 
@@ -367,13 +547,33 @@ describe("generateDts with real packages", () => {
         export const Weekday$Sunday: Weekday_Sunday;
 
 
+        export function weekday$equal(arg0: Weekday, arg1: Weekday): boolean;
+
+        export function weekday$not_equal(arg0: Weekday, arg1: Weekday): boolean;
+
+        export function weekday$output(arg0: Weekday, arg1: Logger): void;
+
+        export function weekday$to_repr(arg0: Weekday): any /* TODO: @debug.Repr */;
+
+        export function weekday$to_string(arg0: Weekday): string;
+
         export interface Zone {
           readonly __brand: "Zone";
         }
 
+        export function zone$equal(arg0: Zone, arg1: Zone): boolean;
+
+        export function zone$from_tzif(arg0: string, arg1: BytesView): Zone;
+
         export function zone$from_tzif2(arg0: string, arg1: Array<number>): Zone;
 
         export function zone$is_fixed(arg0: Zone): boolean;
+
+        export function zone$not_equal(arg0: Zone, arg1: Zone): boolean;
+
+        export function zone$output(arg0: Zone, arg1: Logger): void;
+
+        export function zone$to_repr(arg0: Zone): any /* TODO: @debug.Repr */;
 
         export function zone$to_string(arg0: Zone): string;
 
@@ -383,15 +583,33 @@ describe("generateDts with real packages", () => {
 
         export function zone_offset$abbreviation(arg0: ZoneOffset): string;
 
+        export function zone_offset$compare(arg0: ZoneOffset, arg1: ZoneOffset): number;
+
+        export function zone_offset$equal(arg0: ZoneOffset, arg1: ZoneOffset): boolean;
+
         export function zone_offset$from_seconds(arg0: number, abbrev?: string, dst?: boolean): ZoneOffset;
 
         export function zone_offset$id(arg0: ZoneOffset): string;
 
         export function zone_offset$is_dst(arg0: ZoneOffset): boolean;
 
+        export function zone_offset$not_equal(arg0: ZoneOffset, arg1: ZoneOffset): boolean;
+
         export function zone_offset$of(hours?: number, minutes?: number, seconds?: number, abbrev?: string, dst?: boolean): ZoneOffset;
 
+        export function zone_offset$op_ge(arg0: ZoneOffset, arg1: ZoneOffset): boolean;
+
+        export function zone_offset$op_gt(arg0: ZoneOffset, arg1: ZoneOffset): boolean;
+
+        export function zone_offset$op_le(arg0: ZoneOffset, arg1: ZoneOffset): boolean;
+
+        export function zone_offset$op_lt(arg0: ZoneOffset, arg1: ZoneOffset): boolean;
+
+        export function zone_offset$output(arg0: ZoneOffset, arg1: Logger): void;
+
         export function zone_offset$seconds(arg0: ZoneOffset): number;
+
+        export function zone_offset$to_repr(arg0: ZoneOffset): any /* TODO: @debug.Repr */;
 
         export function zone_offset$to_string(arg0: ZoneOffset): string;
 
@@ -427,6 +645,8 @@ describe("generateDts with real packages", () => {
 
         export function zoned_date_time$era_year(arg0: ZonedDateTime): number;
 
+        export function zoned_date_time$from_plain(arg0: PlainDateTime, zone?: Zone, disambiguation?: Disambiguation): ZonedDateTime;
+
         export function zoned_date_time$from_plain_datetime(arg0: PlainDateTime, zone?: Zone): ZonedDateTime;
 
         export function zoned_date_time$from_unix_second(arg0: number, nanosecond?: number, zone?: Zone): ZonedDateTime;
@@ -443,11 +663,13 @@ describe("generateDts with real packages", () => {
 
         export function zoned_date_time$nanosecond(arg0: ZonedDateTime): number;
 
-        export function zoned_date_time$of(arg0: number, arg1: number, arg2: number, hour?: number, minute?: number, second?: number, nanosecond?: number, zone?: Zone): ZonedDateTime;
+        export function zoned_date_time$of(arg0: number, arg1: number, arg2: number, hour?: number, minute?: number, second?: number, nanosecond?: number, zone?: Zone, disambiguation?: Disambiguation): ZonedDateTime;
 
         export function zoned_date_time$offset(arg0: ZonedDateTime): ZoneOffset;
 
         export function zoned_date_time$ordinal(arg0: ZonedDateTime): number;
+
+        export function zoned_date_time$output(arg0: ZonedDateTime, arg1: Logger): void;
 
         export function zoned_date_time$second(arg0: ZonedDateTime): number;
 
@@ -457,27 +679,29 @@ describe("generateDts with real packages", () => {
 
         export function zoned_date_time$to_plain_time(arg0: ZonedDateTime): PlainTime;
 
+        export function zoned_date_time$to_repr(arg0: ZonedDateTime): any /* TODO: @debug.Repr */;
+
         export function zoned_date_time$to_string(arg0: ZonedDateTime): string;
 
         export function zoned_date_time$to_unix_second(arg0: ZonedDateTime): number;
 
         export function zoned_date_time$weekday(arg0: ZonedDateTime): Weekday;
 
-        export function zoned_date_time$with_day(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_day(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
-        export function zoned_date_time$with_hour(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_hour(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
-        export function zoned_date_time$with_minute(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_minute(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
-        export function zoned_date_time$with_month(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_month(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
-        export function zoned_date_time$with_nanosecond(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_nanosecond(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
-        export function zoned_date_time$with_ordinal(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_ordinal(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
-        export function zoned_date_time$with_second(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_second(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
-        export function zoned_date_time$with_year(arg0: ZonedDateTime, arg1: number): ZonedDateTime;
+        export function zoned_date_time$with_year(arg0: ZonedDateTime, arg1: number, offset?: OffsetPolicy, disambiguation?: Disambiguation): ZonedDateTime;
 
         export function zoned_date_time$year(arg0: ZonedDateTime): number;
 
@@ -507,7 +731,19 @@ describe("generateDts with real packages", () => {
 
         export function decimal$abs(arg0: Decimal): Decimal;
 
+        export function decimal$add(arg0: Decimal, arg1: Decimal): Decimal;
+
+        export function decimal$arbitrary(arg0: number, arg1: any /* TODO: @splitmix.RandomState */): Decimal;
+
         export function decimal$coefficient(arg0: Decimal): any /* TODO: @bigint.BigInt */;
+
+        export function decimal$compare(arg0: Decimal, arg1: Decimal): number;
+
+        export function decimal$default(): Decimal;
+
+        export function decimal$div(arg0: Decimal, arg1: Decimal): Decimal;
+
+        export function decimal$equal(arg0: Decimal, arg1: Decimal): boolean;
 
         export function decimal$from_bigint(arg0: any /* TODO: @bigint.BigInt */): Decimal;
 
@@ -515,7 +751,13 @@ describe("generateDts with real packages", () => {
 
         export function decimal$from_int(arg0: number): Decimal;
 
+        export function decimal$from_json(arg0: any /* TODO: @json.Json */, arg1: any /* TODO: @json.DecodeContext */): Decimal;
+
         export function decimal$from_string(arg0: string): Decimal | undefined;
+
+        export function decimal$hash(arg0: Decimal): number;
+
+        export function decimal$hash_combine(arg0: Decimal, arg1: Hasher): void;
 
         export function decimal$is_negative(arg0: Decimal): boolean;
 
@@ -523,7 +765,23 @@ describe("generateDts with real packages", () => {
 
         export function decimal$is_zero(arg0: Decimal): boolean;
 
+        export function decimal$mul(arg0: Decimal, arg1: Decimal): Decimal;
+
+        export function decimal$neg(arg0: Decimal): Decimal;
+
         export function decimal$new(arg0: any /* TODO: @bigint.BigInt */, arg1: number): Decimal | undefined;
+
+        export function decimal$not_equal(arg0: Decimal, arg1: Decimal): boolean;
+
+        export function decimal$op_ge(arg0: Decimal, arg1: Decimal): boolean;
+
+        export function decimal$op_gt(arg0: Decimal, arg1: Decimal): boolean;
+
+        export function decimal$op_le(arg0: Decimal, arg1: Decimal): boolean;
+
+        export function decimal$op_lt(arg0: Decimal, arg1: Decimal): boolean;
+
+        export function decimal$output(arg0: Decimal, arg1: Logger): void;
 
         export function decimal$round(arg0: Decimal, arg1: number): Decimal | undefined;
 
@@ -533,11 +791,17 @@ describe("generateDts with real packages", () => {
 
         export function decimal$signum(arg0: Decimal): number;
 
+        export function decimal$sub(arg0: Decimal, arg1: Decimal): Decimal;
+
         export function decimal$to_bigint(arg0: Decimal): any /* TODO: @bigint.BigInt */;
 
         export function decimal$to_double(arg0: Decimal): number;
 
         export function decimal$to_int(arg0: Decimal): number | undefined;
+
+        export function decimal$to_json(arg0: Decimal): any /* TODO: @json.Json */;
+
+        export function decimal$to_repr(arg0: Decimal): any /* TODO: @debug.Repr */;
 
         export function decimal$to_string(arg0: Decimal): string;
 
@@ -564,9 +828,33 @@ describe("generateDts with real packages", () => {
 
         export function uuid$as_version(arg0: UUID, arg1: Version): UUID;
 
+        export function uuid$compare(arg0: UUID, arg1: UUID): number;
+
+        export function uuid$equal(arg0: UUID, arg1: UUID): boolean;
+
+        export function uuid$from_json(arg0: any /* TODO: @json.Json */, arg1: any /* TODO: @json.DecodeContext */): UUID;
+
         export function uuid$hash(arg0: UUID): number;
 
+        export function uuid$hash_combine(arg0: UUID, arg1: Hasher): void;
+
+        export function uuid$not_equal(arg0: UUID, arg1: UUID): boolean;
+
+        export function uuid$op_ge(arg0: UUID, arg1: UUID): boolean;
+
+        export function uuid$op_gt(arg0: UUID, arg1: UUID): boolean;
+
+        export function uuid$op_le(arg0: UUID, arg1: UUID): boolean;
+
+        export function uuid$op_lt(arg0: UUID, arg1: UUID): boolean;
+
+        export function uuid$output(arg0: UUID, arg1: Logger): void;
+
         export function uuid$to_bytes(arg0: UUID): Uint8Array;
+
+        export function uuid$to_json(arg0: UUID): any /* TODO: @json.Json */;
+
+        export function uuid$to_repr(arg0: UUID): any /* TODO: @debug.Repr */;
 
         export function uuid$to_string(arg0: UUID): string;
 
@@ -586,6 +874,8 @@ describe("generateDts with real packages", () => {
         export const Variant$ReservedFuture: Variant_ReservedFuture;
 
 
+        export function variant$to_repr(arg0: Variant): any /* TODO: @debug.Repr */;
+
         export interface Version_V1 { readonly $tag: "V1"; }
         export interface Version_V2 { readonly $tag: "V2"; }
         export interface Version_V3 { readonly $tag: "V3"; }
@@ -599,20 +889,39 @@ describe("generateDts with real packages", () => {
         export const Version$V3: Version_V3;
         export const Version$V4: Version_V4;
         export const Version$V5: Version_V5;
-        export function version$unknown($0: number): Version_Unknown;"
+        export function version$unknown($0: number): Version_Unknown;
+
+
+        export function version$to_repr(arg0: Version): any /* TODO: @debug.Repr */;"
       `);
     });
   });
 
-  describe("rami3l/cmark", () => {
-    const mbti = readMbti("rami3l/cmark/src/cmark/pkg.generated.mbti");
+  describe("moonbit-community/cmark", () => {
+    const mbti = readMbti("moonbit-community/cmark/src/cmark/pkg.generated.mbti");
 
     it("should parse and generate .d.ts", () => {
       const result = generateDts(mbti, "cmark.mbti");
       expect(result).toMatchInlineSnapshot(`
         "// Generated from .mbti file - DO NOT EDIT
 
+        export function is_punctuation(arg0: Char): boolean;
+
+        export function is_whitespace(arg0: Char): boolean;
+
         export function layout_of_string(meta?: any /* TODO: @cmark_base.Meta */, arg0: string): Node<string>;
+
+        export interface FolderError_FolderError extends Error { readonly $tag: "FolderError"; readonly $0: string; }
+        export type FolderError = FolderError_FolderError;
+
+        export function folder_error$folder_error($0: string): FolderError_FolderError;
+
+
+        export interface MapperError_MapperError extends Error { readonly $tag: "MapperError"; readonly $0: string; }
+        export type MapperError = MapperError_MapperError;
+
+        export function mapper_error$mapper_error($0: string): MapperError_MapperError;
+
 
         export interface Block_BlankLine { readonly $tag: "BlankLine"; readonly $0: Node<string>; }
         export interface Block_BlockQuote { readonly $tag: "BlockQuote"; readonly $0: Node<BlockQuote>; }
@@ -694,8 +1003,6 @@ describe("generateDts with real packages", () => {
         }
 
         export type BlockLine = [Node<string>];
-
-        export function block_line$inner(arg0: BlockLine): Node<string>;
 
         export function block_line$list_text_loc(arg0: Seq<BlockLine>): any /* TODO: @cmark_base.TextLoc */;
 
@@ -779,8 +1086,6 @@ describe("generateDts with real packages", () => {
 
         export type FoldFn<A, B> = [(arg0: Folder<B>, arg1: B, arg2: A) => B];
 
-        export function fold_fn$inner<A, B>(arg0: FoldFn<A, B>): (arg0: Folder<B>, arg1: B, arg2: A) => B;
-
         export interface Folder<A> {
           readonly inline_ext_default: FoldFn<Inline, A>;
           readonly block_ext_default: FoldFn<Block, A>;
@@ -806,8 +1111,6 @@ describe("generateDts with real packages", () => {
 
         export type FolderFn<A, B> = [(arg0: Folder<B>, arg1: B, arg2: A) => FolderResult<B>];
 
-        export function folder_fn$inner<A, B>(arg0: FolderFn<A, B>): (arg0: Folder<B>, arg1: B, arg2: A) => FolderResult<B>;
-
         export interface FolderResult_Default<A> { readonly $tag: "Default"; }
         export interface FolderResult_Fold<A> { readonly $tag: "Fold"; readonly $0: A; }
         export type FolderResult<A> = FolderResult_Default<A> | FolderResult_Fold<A>;
@@ -830,8 +1133,6 @@ describe("generateDts with real packages", () => {
         export function footnote$normalize_block(arg0: Footnote): Footnote;
 
         export type HtmlBlock = [Seq<Node<string>>];
-
-        export function html_block$inner(arg0: HtmlBlock): Seq<Node<string>>;
 
         export interface Inline_Autolink { readonly $tag: "Autolink"; readonly $0: Node<InlineAutolink>; }
         export interface Inline_Break { readonly $tag: "Break"; readonly $0: Node<InlineBreak>; }
@@ -936,11 +1237,7 @@ describe("generateDts with real packages", () => {
 
         export type InlineRawHtml = [Seq<Tight>];
 
-        export function inline_raw_html$inner(arg0: InlineRawHtml): Seq<Tight>;
-
         export type InlineStrikethrough = [Inline];
-
-        export function inline_strikethrough$inner(arg0: InlineStrikethrough): Inline;
 
         export interface Label {
           readonly meta: any /* TODO: @cmark_base.Meta */;
@@ -973,8 +1270,6 @@ describe("generateDts with real packages", () => {
 
 
         export type LabelResolverFn = [(arg0: LabelContext) => Label | undefined];
-
-        export function label_resolver_fn$inner(arg0: LabelResolverFn): (arg0: LabelContext) => Label | undefined;
 
         export interface LinkDefinition {
           readonly layout: LinkDefinitionLayout;
@@ -1037,8 +1332,6 @@ describe("generateDts with real packages", () => {
 
         export type MapFn<A> = [(arg0: Mapper, arg1: A) => A | undefined];
 
-        export function map_fn$inner<A>(arg0: MapFn<A>): (arg0: Mapper, arg1: A) => A | undefined;
-
         export interface Mapper {
           readonly inline_ext_default: MapFn<Inline>;
           readonly block_ext_default: MapFn<Block>;
@@ -1065,8 +1358,6 @@ describe("generateDts with real packages", () => {
         export function mapper$ret<A>(arg0: A): MapperResult<A>;
 
         export type MapperFn<A> = [(arg0: Mapper, arg1: A) => MapperResult<A>];
-
-        export function mapper_fn$inner<A>(arg0: MapperFn<A>): (arg0: Mapper, arg1: A) => MapperResult<A>;
 
         export interface MapperResult_Default<A> { readonly $tag: "Default"; }
         export interface MapperResult_Map<A> { readonly $tag: "Map"; readonly $0: A | undefined; }
@@ -1127,13 +1418,13 @@ describe("generateDts with real packages", () => {
 
         export function seq$map<A, B>(arg0: Seq<A>, arg1: (arg0: A) => B): Seq<B>;
 
-        export function seq$op_get<A>(arg0: Seq<A>, arg1: number): A;
-
-        export function seq$op_set<A>(arg0: Seq<A>, arg1: number, arg2: A): void;
-
         export function seq$rev_fold<A, B>(arg0: Seq<A>, init: B, arg1: (arg0: B, arg1: A) => B): B;
 
+        export function seq$set<A>(arg0: Seq<A>, arg1: number, arg2: A): void;
+
         export function seq$to_array<A>(arg0: Seq<A>): Array<A>;
+
+        export function seq$unsafe_get<A>(arg0: Seq<A>, arg1: number): A;
 
         export interface Table {
           readonly indent: number;
@@ -1155,8 +1446,6 @@ describe("generateDts with real packages", () => {
 
         export type TableCellLayout = [[string, string]];
 
-        export function table_cell_layout$inner(arg0: TableCellLayout): [string, string];
-
         export interface TableRow_Header { readonly $tag: "Header"; readonly $0: Seq<[Inline, TableCellLayout]>; }
         export interface TableRow_Sep { readonly $tag: "Sep"; readonly $0: Seq<Node<TableSep>>; }
         export interface TableRow_Data { readonly $tag: "Data"; readonly $0: Seq<[Inline, TableCellLayout]>; }
@@ -1169,8 +1458,6 @@ describe("generateDts with real packages", () => {
 
         export type TableSep = [[TableAlign | undefined, number]];
 
-        export function table_sep$inner(arg0: TableSep): [TableAlign | undefined, number];
-
         export interface Tight {
           readonly blanks: string;
           readonly node: Node<string>;
@@ -1180,27 +1467,7 @@ describe("generateDts with real packages", () => {
 
         export function tight$list_text_loc(arg0: Seq<Tight>): any /* TODO: @cmark_base.TextLoc */;
 
-        export function tight$to_string(arg0: Tight): string;
-
-        export type Blanks = string;
-
-        export type BlanksNode = Node<string>;
-
-        export type BlockBlankLine = string;
-
-        export type BlockLineBlank = Node<string>;
-
-        export type Count = number;
-
-        export type InlineText = string;
-
-        export type LabelDefs = Map<string, LabelDef>;
-
-        export type LabelKey = string;
-
-        export type ListItemBlock = ListItem;
-
-        export type StringNode = Node<string>;"
+        export function tight$to_string(arg0: Tight): string;"
       `);
     });
   });
@@ -1440,6 +1707,7 @@ describe("parseMbti with real packages", () => {
       expect(result.ast.package_name).toBe("moonbitlang/x/json5");
       expect(getTypes(result.ast).map(t => t.name.name)).toMatchInlineSnapshot(`
         [
+          "ParseError",
           "ParseErrorData",
           "Position",
         ]
@@ -1447,7 +1715,15 @@ describe("parseMbti with real packages", () => {
       expect(getFunctions(result.ast).map(f => f.name.name)).toMatchInlineSnapshot(`
         [
           "parse",
+          "output",
+          "to_repr",
           "to_string",
+          "equal",
+          "not_equal",
+          "to_repr",
+          "equal",
+          "not_equal",
+          "to_repr",
         ]
       `);
     }
@@ -1461,7 +1737,10 @@ describe("parseMbti with real packages", () => {
       expect(result.ast.package_name).toBe("moonbitlang/x/time");
       expect(getTypes(result.ast).map(t => t.name.name)).toMatchInlineSnapshot(`
         [
+          "LocalZoneError",
+          "Disambiguation",
           "Duration",
+          "OffsetPolicy",
           "Period",
           "PlainDate",
           "PlainDateTime",

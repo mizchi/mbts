@@ -1,12 +1,13 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "mizchi/mbts"
 
-import(
-  "moonbitlang/core/list"
-  "moonbitlang/parser/basic"
-  "moonbitlang/parser/mbti_ast"
-  "moonbitlang/parser/syntax"
-)
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/core/list",
+  "moonbitlang/lexer/basic",
+  "moonbitlang/parser/mbti_ast",
+  "moonbitlang/parser/syntax",
+}
 
 // Values
 pub fn format_fields(Array[MbtField]) -> String
@@ -47,7 +48,7 @@ pub struct MbtBinding {
   extern_types : Array[String]
   classes : Array[MbtClass]
 }
-pub fn MbtBinding::from_json(Json) -> Self?
+pub fn MbtBinding::from_json(@json.Json) -> Self?
 pub fn MbtBinding::new() -> Self
 
 pub struct MbtClass {
@@ -56,14 +57,14 @@ pub struct MbtClass {
   methods : Array[MbtMethod]
   has_constructor : Bool
 }
-pub fn MbtClass::from_json(Json) -> Self?
+pub fn MbtClass::from_json(@json.Json) -> Self?
 
 pub struct MbtField {
   name : String
   type_ : String
   mutable : Bool
 }
-pub fn MbtField::from_json(Json) -> Self?
+pub fn MbtField::from_json(@json.Json) -> Self?
 pub fn MbtField::new(String, String) -> Self
 
 pub struct MbtFunction {
@@ -76,21 +77,21 @@ pub struct MbtFunction {
   is_method : Bool
   class_name : String
 }
-pub fn MbtFunction::from_json(Json) -> Self?
+pub fn MbtFunction::from_json(@json.Json) -> Self?
 pub fn MbtFunction::new(String, String) -> Self
 
 pub struct MbtMethod {
   name : String
   js_name : String
 }
-pub fn MbtMethod::from_json(Json) -> Self?
+pub fn MbtMethod::from_json(@json.Json) -> Self?
 
 pub struct MbtParam {
   name : String
   type_ : String
   optional : Bool
 }
-pub fn MbtParam::from_json(Json) -> Self?
+pub fn MbtParam::from_json(@json.Json) -> Self?
 pub fn MbtParam::new(String, String) -> Self
 
 pub struct MbtType {
@@ -101,7 +102,7 @@ pub struct MbtType {
   type_params : Array[String]
   js_name : String
 }
-pub fn MbtType::from_json(Json) -> Self?
+pub fn MbtType::from_json(@json.Json) -> Self?
 pub fn MbtType::new(String, MbtTypeKind) -> Self
 
 pub enum MbtTypeKind {
@@ -114,10 +115,9 @@ pub struct MbtVariant {
   name : String
   payload : Array[String]
 }
-pub fn MbtVariant::from_json(Json) -> Self?
+pub fn MbtVariant::from_json(@json.Json) -> Self?
 pub fn MbtVariant::new(String) -> Self
 
 // Type aliases
 
 // Traits
-

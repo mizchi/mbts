@@ -13,7 +13,7 @@ deno install -Afg @mizchi/mbts --name mbts
 - Full build pipeline (check, build, link, dts)
 - `.mbti` → `.d.ts` generation
 - `.d.ts` → `.mbt` / `.mbti` generation
-- Auto-update `moon.pkg.json` exports
+- Auto-update `moon.pkg` exports
 
 ## Installation
 
@@ -37,7 +37,7 @@ moon update
 mbts build .
 
 # Use from JavaScript
-node -e "const m = require('./target/js/release/build/myapp/myapp.js'); console.log(m.hello())"
+node --input-type=module -e "const m = await import('./dist/myapp.js'); console.log(m.hello())"
 ```
 
 ## CLI Commands
@@ -49,8 +49,8 @@ mbts new <pkgname> --user <username>
 ```
 
 Creates a new MoonBit project with:
-- `moon.mod.json` - Module config with `mizchi/js` dependency and `preferred-target: js`
-- `moon.pkg.json` - Package config with JS link settings
+- `moon.mod` - Module config with `mizchi/js` dependency and `preferred_target = "js"`
+- `moon.pkg` - Package config with JS link settings
 - `lib.mbt` - Sample source file
 
 ```bash
@@ -71,7 +71,7 @@ Runs the complete build pipeline:
 1. `moon check` - Type checking
 2. `moon build --target js` - Build for JS target
 3. `moon info` - Generate .mbti
-4. `mbts link` - Update exports in moon.pkg.json
+4. `mbts link` - Update exports in moon.pkg
 5. `mbts dts` - Generate .d.ts
 
 ```bash
@@ -91,7 +91,7 @@ mbts build . --out js --naming camelCase
 mbts link <path>
 ```
 
-Updates `moon.pkg.json` with exports from `.mbti` file. Also generates `__jsglue.mbt` for generic function wrappers.
+Updates `moon.pkg` with exports from `.mbti` file. Also generates `__jsglue.mbt` for generic function wrappers.
 
 ```bash
 # Update exports after running 'moon info'
@@ -364,7 +364,7 @@ const mbti = generateMbti(binding);
 1. **`extern "js" fn` cannot have type parameters** - Use `@js.Any` instead
 2. **Generic functions need wrappers for JS export** - `mbts link` generates these automatically
 3. **Always run `moon info` before `mbts link/dts`** - The `.mbti` file must be up to date
-4. **Set `preferred-target: js`** in `moon.mod.json` for JS-only projects
+4. **Set `preferred_target = "js"`** in `moon.mod` for JS-only projects
 
 ## Development
 

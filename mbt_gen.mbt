@@ -210,7 +210,11 @@ fn gen_mbt_type(t : MbtType) -> String {
 
 ///|
 /// Generate struct definition
-fn gen_struct(name : String, type_params : String, fields : Array[MbtField]) -> String {
+fn gen_struct(
+  name : String,
+  type_params : String,
+  fields : Array[MbtField],
+) -> String {
   if fields.length() == 0 {
     "pub struct \{name}\{type_params} {}"
   } else {
@@ -221,7 +225,11 @@ fn gen_struct(name : String, type_params : String, fields : Array[MbtField]) -> 
 
 ///|
 /// Generate enum definition
-fn gen_enum(name : String, type_params : String, variants : Array[MbtVariant]) -> String {
+fn gen_enum(
+  name : String,
+  type_params : String,
+  variants : Array[MbtVariant],
+) -> String {
   let variants_str = format_variants(variants)
   "pub enum \{name}\{type_params} {\n\{variants_str}}"
 }
@@ -384,17 +392,17 @@ pub fn MbtFunction::new(name : String, js_name : String) -> MbtFunction {
 
 ///|
 pub fn MbtParam::new(name : String, type_ : String) -> MbtParam {
-  MbtParam::{ name, type_, optional: false }
+  MbtParam::{ name, type_, optional: false, }
 }
 
 ///|
 pub fn MbtField::new(name : String, type_ : String) -> MbtField {
-  MbtField::{ name, type_, mutable: false }
+  MbtField::{ name, type_, mutable: false, }
 }
 
 ///|
 pub fn MbtVariant::new(name : String) -> MbtVariant {
-  MbtVariant::{ name, payload: [] }
+  MbtVariant::{ name, payload: [], }
 }
 
 // ============================================================
@@ -405,7 +413,7 @@ pub fn MbtVariant::new(name : String) -> MbtVariant {
 /// Helper to get optional string from Json object
 fn get_string(obj : Map[String, Json], key : String) -> String? {
   match obj.get(key) {
-    Some(v) => v.as_string()
+    Some(v) => if v is String(s) { Some(s) } else { None }
     None => None
   }
 }
@@ -414,7 +422,14 @@ fn get_string(obj : Map[String, Json], key : String) -> String? {
 /// Helper to get optional bool from Json object
 fn get_bool(obj : Map[String, Json], key : String) -> Bool? {
   match obj.get(key) {
-    Some(v) => v.as_bool()
+    Some(v) =>
+      if v is True {
+        Some(true)
+      } else if v is False {
+        Some(false)
+      } else {
+        None
+      }
     None => None
   }
 }
@@ -423,8 +438,17 @@ fn get_bool(obj : Map[String, Json], key : String) -> Bool? {
 /// Helper to get optional array from Json object
 fn get_array(obj : Map[String, Json], key : String) -> Array[Json]? {
   match obj.get(key) {
-    Some(v) => v.as_array()
+    Some(v) => if v is Array(arr) { Some(arr) } else { None }
     None => None
+  }
+}
+
+///|
+fn get_object(json : Json) -> Map[String, Json]? {
+  if json is Object(obj) {
+    Some(obj)
+  } else {
+    None
   }
 }
 
@@ -432,7 +456,7 @@ fn get_array(obj : Map[String, Json], key : String) -> Array[Json]? {
 /// Parse MbtBinding from JSON
 /// JSON structure mirrors dts-to-mbt.ts MbtBinding interface
 pub fn MbtBinding::from_json(json : Json) -> MbtBinding? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let package_name = get_string(obj, "packageName").unwrap_or("")
@@ -440,7 +464,13 @@ pub fn MbtBinding::from_json(json : Json) -> MbtBinding? {
       let types = parse_mbt_types(get_array(obj, "types"))
       let functions = parse_mbt_functions(get_array(obj, "functions"))
       let classes = parse_mbt_classes(get_array(obj, "classes"))
-      Some(MbtBinding::{ package_name, types, functions, extern_types, classes })
+      Some(MbtBinding::{
+        package_name,
+        types,
+        functions,
+        extern_types,
+        classes,
+      })
     }
   }
 }
@@ -451,9 +481,8 @@ fn parse_string_array(arr : Array[Json]?) -> Array[String] {
   match arr {
     Some(items) =>
       for item in items {
-        match item.as_string() {
-          Some(s) => result.push(s)
-          None => ()
+        if item is String(s) {
+          result.push(s)
         }
       }
     None => ()
@@ -511,7 +540,7 @@ fn parse_mbt_classes(arr : Array[Json]?) -> Array[MbtClass] {
 
 ///|
 pub fn MbtType::from_json(json : Json) -> MbtType? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let name = match get_string(obj, "name") {
@@ -532,7 +561,7 @@ pub fn MbtType::from_json(json : Json) -> MbtType? {
       let variants = parse_mbt_variants(get_array(obj, "variants"))
       let type_params = parse_string_array(get_array(obj, "typeParams"))
       let js_name = get_string(obj, "jsName").unwrap_or("")
-      Some(MbtType::{ name, kind, fields, variants, type_params, js_name })
+      Some(MbtType::{ name, kind, fields, variants, type_params, js_name, })
     }
   }
 }
@@ -555,7 +584,7 @@ fn parse_mbt_fields(arr : Array[Json]?) -> Array[MbtField] {
 
 ///|
 pub fn MbtField::from_json(json : Json) -> MbtField? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let name = match get_string(obj, "name") {
@@ -567,7 +596,7 @@ pub fn MbtField::from_json(json : Json) -> MbtField? {
         None => return None
       }
       let mutable = get_bool(obj, "mutable").unwrap_or(false)
-      Some(MbtField::{ name, type_, mutable })
+      Some(MbtField::{ name, type_, mutable, })
     }
   }
 }
@@ -590,7 +619,7 @@ fn parse_mbt_variants(arr : Array[Json]?) -> Array[MbtVariant] {
 
 ///|
 pub fn MbtVariant::from_json(json : Json) -> MbtVariant? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let name = match get_string(obj, "name") {
@@ -598,14 +627,14 @@ pub fn MbtVariant::from_json(json : Json) -> MbtVariant? {
         None => return None
       }
       let payload = parse_string_array(get_array(obj, "payload"))
-      Some(MbtVariant::{ name, payload })
+      Some(MbtVariant::{ name, payload, })
     }
   }
 }
 
 ///|
 pub fn MbtFunction::from_json(json : Json) -> MbtFunction? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let name = match get_string(obj, "name") {
@@ -654,7 +683,7 @@ fn parse_mbt_params(arr : Array[Json]?) -> Array[MbtParam] {
 
 ///|
 pub fn MbtParam::from_json(json : Json) -> MbtParam? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let name = match get_string(obj, "name") {
@@ -666,14 +695,14 @@ pub fn MbtParam::from_json(json : Json) -> MbtParam? {
         None => return None
       }
       let optional = get_bool(obj, "optional").unwrap_or(false)
-      Some(MbtParam::{ name, type_, optional })
+      Some(MbtParam::{ name, type_, optional, })
     }
   }
 }
 
 ///|
 pub fn MbtClass::from_json(json : Json) -> MbtClass? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let name = match get_string(obj, "name") {
@@ -683,7 +712,7 @@ pub fn MbtClass::from_json(json : Json) -> MbtClass? {
       let type_params = parse_string_array(get_array(obj, "typeParams"))
       let has_constructor = get_bool(obj, "hasConstructor").unwrap_or(false)
       let methods = parse_mbt_methods(get_array(obj, "methods"))
-      Some(MbtClass::{ name, type_params, methods, has_constructor })
+      Some(MbtClass::{ name, type_params, methods, has_constructor, })
     }
   }
 }
@@ -706,7 +735,7 @@ fn parse_mbt_methods(arr : Array[Json]?) -> Array[MbtMethod] {
 
 ///|
 pub fn MbtMethod::from_json(json : Json) -> MbtMethod? {
-  match json.as_object() {
+  match get_object(json) {
     None => None
     Some(obj) => {
       let name = match get_string(obj, "name") {
@@ -717,7 +746,7 @@ pub fn MbtMethod::from_json(json : Json) -> MbtMethod? {
         Some(n) => n
         None => return None
       }
-      Some(MbtMethod::{ name, js_name })
+      Some(MbtMethod::{ name, js_name, })
     }
   }
 }

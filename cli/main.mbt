@@ -54,7 +54,7 @@ pub fn generate_dts_namespace_from_string(
 pub fn parse_mbti_to_json(content : String, filename : String) -> String {
   try {
     let mbti = @mbts.parse_mbti(content, filename)
-    mbti.to_json().stringify()
+    json_mbti(mbti).stringify()
   } catch {
     e => {
       let error_obj : Json = { "error": e.to_string() }
