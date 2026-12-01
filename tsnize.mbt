@@ -49,12 +49,47 @@ pub fn parse_mbti(content : String, filename : String) -> @mbti_ast.Mbti raise {
   let tokens = lex_result.tokens.filter(fn(triple) {
     not(triple.0 is (NEWLINE | COMMENT(_)))
   })
-  @mbti_parser.mbti(tokens, initial_pos=@basic.Position::{
+  @mbti_parser.mbti(normalize_legacy_imports(tokens), initial_pos=@basic.Position::{
     fname: filename,
     lnum: 1,
     bol: 0,
     cnum: 0,
-  })
+  }) catch {
+    UnexpectedToken(token, (start, _), _) =>
+      fail("\{filename}:\{start.lnum}: unexpected \{token.to_expect_string()}")
+    UnexpectedEndOfInput(start, _) =>
+      fail("\{filename}:\{start.lnum}: unexpected end of interface")
+  }
+}
+
+///|
+// Older interfaces used parentheses and newline-separated package names.
+fn normalize_legacy_imports(
+  tokens : Array[(@tokens.Token, @basic.Position, @basic.Position)],
+) -> Array[(@tokens.Token, @basic.Position, @basic.Position)] {
+  let normalized : Array[(@tokens.Token, @basic.Position, @basic.Position)] = []
+  let mut legacy_import = false
+  for i, token in tokens {
+    let (kind, start, end) = token
+    let previous = if i > 0 { tokens[i - 1].0 } else { @tokens.EOF }
+    match kind {
+      LPAREN if previous is IMPORT => {
+        legacy_import = true
+        normalized.push((LBRACE, start, end))
+      }
+      RPAREN if legacy_import => {
+        legacy_import = false
+        normalized.push((RBRACE, start, end))
+      }
+      STRING(_) if legacy_import && previous is (STRING(_) | PACKAGE_NAME(_)) => {
+        normalized.push((COMMA, start, start))
+        normalized.push(token)
+      }
+      SEMI(_) if legacy_import => normalized.push((COMMA, start, end))
+      _ => normalized.push(token)
+    }
+  }
+  normalized
 }
 
 ///|
@@ -221,9 +256,12 @@ fn generate_func_sig(func : @mbti_ast.FuncSig) -> String {
   match func.type_name {
     Some(type_name) => {
       // Method: Type::method -> Type$method
-      let ts_type_name = type_name.name
+      let export_type_name = match type_name.name {
+        Ident(name~) => name
+        Dot(id~, ..) => id
+      }
       buf.write_string("export function ")
-      buf.write_string(ts_type_name)
+      buf.write_string(export_type_name)
       buf.write_string("$")
       buf.write_string(to_camel_case(func.name.name))
       buf.write_string(type_params)
@@ -233,7 +271,7 @@ fn generate_func_sig(func : @mbti_ast.FuncSig) -> String {
       buf.write_string(return_ts)
       buf.write_string(";")
       // Replace Self with actual type name
-      replace_self(buf.to_string(), ts_type_name)
+      replace_self(buf.to_string(), long_ident_to_string(type_name.name))
     }
     None => {
       // Standalone function
@@ -290,19 +328,6 @@ fn generate_type_sig(type_sig : @mbti_ast.TypeSig) -> String {
         buf.write_string(name)
         buf.write_string("\";\n}")
       }
-    Extern =>
-      // Skip TypeScript built-in types (use TS native ones)
-      if is_ts_builtin_type(name) {
-        buf.write_string("// Using TypeScript built-in: ")
-        buf.write_string(name)
-      } else {
-        buf.write_string("export interface ")
-        buf.write_string(name)
-        buf.write_string(type_params)
-        buf.write_string(" {\n  readonly __brand: \"")
-        buf.write_string(name)
-        buf.write_string("\";\n}")
-      }
     Newtype(ty) => {
       buf.write_string("export type ")
       buf.write_string(name)
@@ -311,8 +336,10 @@ fn generate_type_sig(type_sig : @mbti_ast.TypeSig) -> String {
       buf.write_string(generate_type(ty))
       buf.write_string(";")
     }
-    Variant(constrs) => generate_enum_type(buf, name, type_params, constrs)
-    Record(fields) => generate_struct_type(buf, name, type_params, fields)
+    Variant(constrs) | ExtensibleEnum(constrs) =>
+      generate_enum_type(buf, name, type_params, constrs)
+    ExtendEnum(..) => ()
+    Record(fields~) => generate_struct_type(buf, name, type_params, fields)
     TupleStruct(types) => {
       buf.write_string("export type ")
       buf.write_string(name)
@@ -344,16 +371,6 @@ fn generate_type_sig(type_sig : @mbti_ast.TypeSig) -> String {
           buf.write_string(" extends Error {\n  readonly $tag: \"")
           buf.write_string(name)
           buf.write_string("\";\n}")
-        }
-        SinglePayload(ty) => {
-          // Error with single payload
-          buf.write_string("export interface ")
-          buf.write_string(name)
-          buf.write_string(" extends Error {\n  readonly $tag: \"")
-          buf.write_string(name)
-          buf.write_string("\";\n  readonly $0: ")
-          buf.write_string(generate_type(ty))
-          buf.write_string(";\n}")
         }
         EnumPayload(constrs) =>
           // Error with enum-like variants - same as enum
@@ -449,6 +466,9 @@ fn generate_enum_type_internal(
   buf.write_string(name)
   buf.write_string(type_params)
   buf.write_string(" = ")
+  if constrs_arr.is_empty() {
+    buf.write_string("never")
+  }
   for i, constr in constrs_arr {
     if i > 0 {
       buf.write_string(" | ")
@@ -535,8 +555,7 @@ fn generate_struct_type(
 ///|
 fn generate_alias_sig(alias_sig : @mbti_ast.AliasSig) -> String {
   match alias_sig {
-    TypeAlias(name~, type_params~, type_~, vis~) => {
-      ignore(vis)
+    TypeAlias(name~, type_params~, type_~, ..) => {
       let buf = StringBuilder::new()
       buf.write_string("export type ")
       buf.write_string(name.name)
@@ -546,24 +565,15 @@ fn generate_alias_sig(alias_sig : @mbti_ast.AliasSig) -> String {
       buf.write_string(";")
       buf.to_string()
     }
-    TraitAlias(name~, trait_name~, vis~) => {
-      ignore(vis)
-      let buf = StringBuilder::new()
-      buf.write_string("// Trait alias: ")
-      buf.write_string(name.name)
-      buf.write_string(" = ")
-      buf.write_string(qualified_name_to_string(trait_name))
-      buf.to_string()
+    Using(pkg~, target~, name~, ..) => {
+      let alias = match name {
+        Some(name) => " as \{name.name}"
+        None => ""
+      }
+      "// Using @\{pkg.name}.\{target.name}\{alias}"
     }
-    FnAlias(name~, type_name~, loc~) => {
-      ignore(loc)
-      let buf = StringBuilder::new()
-      buf.write_string("// Fn alias: ")
-      buf.write_string(name.name)
-      buf.write_string(" = ")
-      buf.write_string(qualified_name_to_string(type_name))
-      buf.to_string()
-    }
+    FuncAlias(name~, type_name~, ..) =>
+      "// Fn alias: \{name.name} = \{type_name.name}"
   }
 }
 
@@ -575,7 +585,7 @@ fn generate_trait_sig(trait_sig : @mbti_ast.TraitSig) -> String {
   buf.write_string(trait_name)
   buf.write_string("\n")
   for m in trait_sig.methods {
-    let params = generate_trait_method_params(m.params)
+    let params = generate_params(m.params)
     let (ret_type, _) = m.return_
     buf.write_string("export function ")
     buf.write_string(trait_name)
@@ -700,7 +710,14 @@ fn generate_type(ty : @syntax.Type) -> String {
 fn map_moonbit_type(name : String) -> String {
   match name {
     "String" => "string"
-    "Int" | "UInt" | "Float" | "Double" | "Int64" | "UInt64" => "number"
+    "Int"
+    | "Int32"
+    | "UInt"
+    | "UInt32"
+    | "Float"
+    | "Double"
+    | "Int64"
+    | "UInt64" => "number"
     "Byte" => "number"
     "Bool" => "boolean"
     "Unit" => "void"
@@ -715,72 +732,26 @@ fn map_moonbit_type(name : String) -> String {
 }
 
 ///|
-fn generate_params(params : @list.List[@mbti_ast.Parameter]) -> String {
+fn generate_params(params : @list.List[@syntax.Parameter]) -> String {
   let buf = StringBuilder::new()
-  let params_arr = params.to_array()
   let mut pos_index = 0
-  for i, param in params_arr {
+  for i, param in params.to_array() {
     if i > 0 {
       buf.write_string(", ")
     }
-    match param {
-      Positional(ty) => {
-        buf.write_string("arg")
-        buf.write_string(pos_index.to_string())
-        buf.write_string(": ")
-        buf.write_string(generate_type(ty))
+    let (name, separator, ty) = match param {
+      Positional(ty~, ..) | DiscardPositional(ty~, ..) => {
+        let name = "arg\{pos_index}"
         pos_index += 1
+        (name, ": ", ty)
       }
-      Labelled(label, ty) => {
-        buf.write_string(label.name)
-        buf.write_string(": ")
-        buf.write_string(generate_type(ty))
-      }
-      Autofill(label, ty) => {
-        buf.write_string(label.name)
-        buf.write_string("?: ")
-        buf.write_string(generate_type(ty))
-      }
-      OptionalDefault(label, ty) => {
-        buf.write_string(label.name)
-        buf.write_string("?: ")
-        buf.write_string(generate_type(ty))
-      }
-      OptionalOption(label, ty) => {
-        buf.write_string(label.name)
-        buf.write_string("?: ")
-        buf.write_string(generate_type(ty))
-      }
+      Labelled(binder~, ty~) => (escape_func_name(binder.name), ": ", ty)
+      Optional(binder~, ty~, ..) | QuestionOptional(binder~, ty~) =>
+        (escape_func_name(binder.name), "?: ", ty)
     }
-  }
-  buf.to_string()
-}
-
-///|
-fn generate_trait_method_params(
-  params : @list.List[@mbti_ast.TraitMethodParameter],
-) -> String {
-  let buf = StringBuilder::new()
-  let params_arr = params.to_array()
-  let mut pos_index = 0
-  for i, param in params_arr {
-    if i > 0 {
-      buf.write_string(", ")
-    }
-    match param {
-      Positional(ty) => {
-        buf.write_string("arg")
-        buf.write_string(pos_index.to_string())
-        buf.write_string(": ")
-        buf.write_string(generate_type(ty))
-        pos_index += 1
-      }
-      Labelled(label, ty) => {
-        buf.write_string(label.name)
-        buf.write_string(": ")
-        buf.write_string(generate_type(ty))
-      }
-    }
+    buf.write_string(name)
+    buf.write_string(separator)
+    buf.write_string(ty.map(generate_type).unwrap_or("any"))
   }
   buf.to_string()
 }
@@ -831,19 +802,6 @@ fn generate_type_params_no_constraints(
 ///|
 fn long_ident_to_string(id : @syntax.LongIdent) -> String {
   match id {
-    Ident(name~) => name
-    Dot(pkg~, id~) => "\{pkg}.\{id}"
-  }
-}
-
-///|
-fn qualified_name_to_string(qn : @mbti_ast.QualifiedName) -> String {
-  qualified_ident_to_string(qn.name)
-}
-
-///|
-fn qualified_ident_to_string(qi : @mbti_ast.QualifiedIdent) -> String {
-  match qi {
     Ident(name~) => name
     Dot(pkg~, id~) => "\{pkg}.\{id}"
   }
@@ -1062,28 +1020,10 @@ fn generate_type_decl(decl : @syntax.TypeDecl) -> String {
         buf.write_string(name)
         buf.write_string("\";\n}")
       }
-    Extern =>
-      if is_ts_builtin_type(name) {
-        buf.write_string("// Using TypeScript built-in: ")
-        buf.write_string(name)
-      } else {
-        buf.write_string("export interface ")
-        buf.write_string(name)
-        buf.write_string(type_params)
-        buf.write_string(" {\n  readonly __brand: \"")
-        buf.write_string(name)
-        buf.write_string("\";\n}")
-      }
-    Newtype(ty) => {
-      buf.write_string("export type ")
-      buf.write_string(name)
-      buf.write_string(type_params)
-      buf.write_string(" = ")
-      buf.write_string(generate_type(ty))
-      buf.write_string(";")
-    }
-    Variant(constrs) => generate_enum_type(buf, name, type_params, constrs)
-    Record(fields) => generate_struct_type(buf, name, type_params, fields)
+    Variant(constrs) | ExtensibleEnum(Some(constrs)) =>
+      generate_enum_type(buf, name, type_params, constrs)
+    ExtensibleEnum(None) | ExtendEnum(..) => ()
+    Record(fields~, ..) => generate_struct_type(buf, name, type_params, fields)
     TupleStruct(types) => {
       buf.write_string("export type ")
       buf.write_string(name)

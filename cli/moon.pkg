@@ -1,10 +1,19 @@
 import {
-  "mizchi/mbts" @mbts,
-  "moonbitlang/core/json" @json,
+  "mizchi/mbts",
+  "moonbitlang/core/json",
+  "moonbitlang/core/list",
+  "moonbitlang/parser/attribute",
+  "moonbitlang/parser/mbti_ast",
+  "moonbitlang/parser/syntax",
+  "moonbitlang/lexer/basic",
+  "moonbitlang/moon_config",
 }
 
+pkgtype(kind: "executable")
+
+supported_targets = "js"
+
 options(
-  "is-main": true,
   link: {
     "js": {
       "exports": [
@@ -14,6 +23,7 @@ options(
         "parse_mbti_to_json",
         "generate_mbt_from_json",
         "generate_dts_from_mbt_string",
+        "plan_moon_pkg_exports",
       ],
       "format": "esm",
     },

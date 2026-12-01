@@ -39,7 +39,7 @@ test "format_fields: single" {
 test "format_fields: with mutable" {
   let result = format_fields([
     MbtField::new("name", "String"),
-    MbtField::{ name: "age", type_: "Int", mutable: true },
+    MbtField::{ name: "age", type_: "Int", mutable: true, },
   ])
   let expected = "  name : String\n  mut age : Int\n"
   assert_eq(result, expected)
@@ -61,8 +61,8 @@ test "format_variants: no payload" {
 test "format_variants: with payload" {
   let result = format_variants([
     MbtVariant::new("Pending"),
-    MbtVariant::{ name: "Active", payload: ["Int"] },
-    MbtVariant::{ name: "Error", payload: ["String", "Int"] },
+    MbtVariant::{ name: "Active", payload: ["Int"], },
+    MbtVariant::{ name: "Error", payload: ["String", "Int"], },
   ])
   let expected = "  Pending\n  Active(Int)\n  Error(String, Int)\n"
   assert_eq(result, expected)
@@ -92,7 +92,7 @@ test "format_fn_params: multiple" {
 ///|
 test "format_fn_params: empty name fallback" {
   let result = format_fn_params([
-    MbtParam::{ name: "", type_: "String", optional: false },
+    MbtParam::{ name: "", type_: "String", optional: false, },
   ])
   assert_eq(result, "arg0 : String")
 }
@@ -186,8 +186,8 @@ test "generate_mbt: generic enum" {
     kind: MbtTypeKind::Enum,
     fields: [],
     variants: [
-      MbtVariant::{ name: "Ok", payload: ["T"] },
-      MbtVariant::{ name: "Err", payload: ["E"] },
+      MbtVariant::{ name: "Ok", payload: ["T"], },
+      MbtVariant::{ name: "Err", payload: ["E"], },
     ],
     type_params: ["T", "E"],
     js_name: "",
@@ -240,7 +240,7 @@ test "generate_mbt: struct type" {
     kind: MbtTypeKind::Struct,
     fields: [
       MbtField::new("name", "String"),
-      MbtField::{ name: "age", type_: "Int", mutable: true },
+      MbtField::{ name: "age", type_: "Int", mutable: true, },
     ],
     variants: [],
     type_params: [],
@@ -273,8 +273,8 @@ test "generate_mbt: enum type" {
     fields: [],
     variants: [
       MbtVariant::new("Pending"),
-      MbtVariant::{ name: "Active", payload: ["Int"] },
-      MbtVariant::{ name: "Error", payload: ["String", "Int"] },
+      MbtVariant::{ name: "Active", payload: ["Int"], },
+      MbtVariant::{ name: "Error", payload: ["String", "Int"], },
     ],
     type_params: [],
     js_name: "",

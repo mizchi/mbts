@@ -3,13 +3,14 @@
  * mbts CLI - MoonBit TypeScript Type Generator
  *
  * Commands:
- *   mbts link <moon.pkg.json>  - Update link.js.exports from .mbti
+ *   mbts link <moon.pkg>       - Update link.js.exports from .mbti
  *   mbts dts <src> --out <dir> - Generate .d.ts from .mbti
  */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { plan_moon_pkg_exports } from "../_build/js/release/build/cli/cli.js";
 import {
   extractExportSymbols,
   extractFunctionSignatures,
@@ -68,26 +69,28 @@ interface LinkOptions {
 }
 
 /**
- * Update moon.pkg.json with exports from .mbti
+ * Update the package manifest using the interface's exported symbols.
  */
 async function linkCommand(
   moonPkgPath: string,
   options: LinkOptions = {}
-): Promise<void> {
-  const { includeMethods = true, targets = ["js"], dryRun = false } = options;
-
-  // Resolve paths
-  const resolvedPath = path.resolve(moonPkgPath);
-  let pkgDir: string;
-  let pkgJsonPath: string;
-
-  if (resolvedPath.endsWith("moon.pkg.json")) {
-    pkgJsonPath = resolvedPath;
-    pkgDir = path.dirname(resolvedPath);
-  } else {
-    pkgDir = resolvedPath;
-    pkgJsonPath = path.join(pkgDir, "moon.pkg.json");
+): Promise<string[]> {
+  const { includeMethods = true, dryRun = false } = options;
+  const targets = [...new Set(options.targets ?? ["js"])];
+  if (targets.some((target) => !["js", "wasm", "wasm-gc"].includes(target))) {
+    throw new Error("Targets must be js, wasm, or wasm-gc");
   }
+
+  const resolvedPath = path.resolve(moonPkgPath);
+  const isManifest = ["moon.pkg", "moon.pkg.json"].includes(path.basename(resolvedPath));
+  const pkgDir = isManifest ? path.dirname(resolvedPath) : resolvedPath;
+  const modernPath = path.join(pkgDir, "moon.pkg");
+  const legacyPath = path.join(pkgDir, "moon.pkg.json");
+  const pkgPath = isManifest
+    ? resolvedPath
+    : fs.existsSync(modernPath) || !fs.existsSync(legacyPath)
+      ? modernPath
+      : legacyPath;
 
   // Find .mbti file
   const mbtiPath = findMbtiFile(pkgDir);
@@ -119,49 +122,35 @@ async function linkCommand(
     publicOnly: true,
   });
 
-  // Substitute wrapper names for generic functions
-  const exports = baseExports.map((name) => {
-    // Convert Type$method format back to Type::method for lookup
-    const originalName = name.replace("$", "::");
-    return wrapperMap.get(originalName) || name;
-  });
+  const isLegacy = pkgPath.endsWith(".json");
+  const exports = baseExports
+    .filter((name) => !name.startsWith("__jsglue_"))
+    .map((name) => {
+      const moonName = name.replace("$", "::");
+      const wrapper = wrapperMap.get(moonName);
+      const source = wrapper ?? (isLegacy ? name : moonName);
+      return source === name || isLegacy ? source : `${source}:${name}`;
+    });
 
   if (exports.length === 0) {
     console.warn("Warning: No public functions found to export.");
   }
 
-  // Read existing moon.pkg.json or create new one
-  let moonPkg: Record<string, unknown> = {};
-  if (fs.existsSync(pkgJsonPath)) {
-    try {
-      moonPkg = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8"));
-    } catch (e) {
-      console.error(`Error: Failed to parse ${pkgJsonPath}`);
-      process.exit(1);
-    }
-  }
+  const source = fs.existsSync(pkgPath) ? fs.readFileSync(pkgPath, "utf8") : "";
+  const output = isLegacy
+    ? updateLegacyExports(source, exports, targets, pkgPath)
+    : updateModernExports(source, exports, targets);
 
-  // Update link section
-  const link = (moonPkg.link as Record<string, unknown>) || {};
-  for (const target of targets) {
-    const targetConfig = (link[target] as Record<string, unknown>) || {};
-    targetConfig.exports = exports;
-    link[target] = targetConfig;
-  }
-  moonPkg.link = link;
-
-  // Output
-  const output = JSON.stringify(moonPkg, null, 2);
   if (dryRun) {
-    console.log("=== Would write to", pkgJsonPath, "===");
+    console.log("=== Would write to", pkgPath, "===");
     console.log(output);
     if (glueResult.exports.length > 0) {
       console.log("\n=== Would write to", gluePath, "===");
       console.log(glueResult.code);
     }
   } else {
-    fs.writeFileSync(pkgJsonPath, output + "\n");
-    console.log(`Updated ${pkgJsonPath}`);
+    fs.writeFileSync(pkgPath, output);
+    console.log(`Updated ${pkgPath}`);
     console.log(`  Exports: ${exports.length} functions`);
     console.log(`  Targets: ${targets.join(", ")}`);
 
@@ -178,7 +167,49 @@ async function linkCommand(
       }
     }
   }
+  return baseExports.filter((name) => !name.startsWith("__jsglue_"));
 }
+
+function updateLegacyExports(
+  source: string,
+  exports: string[],
+  targets: string[],
+  filename: string
+): string {
+  let manifest: { link?: Record<string, { exports?: string[] }> };
+  try {
+    manifest = source ? JSON.parse(source) : {};
+  } catch {
+    throw new Error(`Failed to parse ${filename}`);
+  }
+  manifest.link ??= {};
+  for (const target of targets) {
+    manifest.link[target] = { ...manifest.link[target], exports };
+  }
+  return JSON.stringify(manifest, null, 2) + "\n";
+}
+
+function updateModernExports(source: string, exports: string[], targets: string[]): string {
+  const plan: {
+    error?: string;
+    edits?: { start: number; end: number; text: string }[];
+  } = JSON.parse(plan_moon_pkg_exports(source, exports, targets));
+  if (!plan.edits) {
+    throw new Error(plan.error ?? "Failed to update moon.pkg");
+  }
+  // MoonBit source locations count Unicode code points.
+  const points = Array.from(source);
+  let cursor = points.length;
+  let output = "";
+  for (const edit of plan.edits.sort((left, right) => right.start - left.start)) {
+    const start = edit.start < 0 ? points.length : edit.start;
+    const end = edit.end < 0 ? points.length : edit.end;
+    output = edit.text + points.slice(end, cursor).join("") + output;
+    cursor = start;
+  }
+  return points.slice(0, cursor).join("") + output;
+}
+
 
 interface DtsOptions {
   out?: string;
@@ -286,34 +317,27 @@ async function newCommand(
 
   fs.mkdirSync(projectDir, { recursive: true });
 
-  // Generate moon.mod.json
-  const moonMod = {
-    name: `${user}/${pkgName}`,
-    version: "0.0.1",
-    license: "MIT",
-    deps: {
-      "mizchi/js": "0.10.3",
-    },
-    "preferred-target": "js",
-  };
-  fs.writeFileSync(
-    path.join(projectDir, "moon.mod.json"),
-    JSON.stringify(moonMod, null, 2) + "\n"
-  );
+  const moduleName = JSON.stringify(`${user}/${pkgName}`);
+  const moonMod = `name = ${moduleName}
 
-  // Generate moon.pkg.json
-  const moonPkg = {
-    import: ["mizchi/js"],
-    link: {
-      js: {
-        exports: [],
-      },
-    },
-  };
-  fs.writeFileSync(
-    path.join(projectDir, "moon.pkg.json"),
-    JSON.stringify(moonPkg, null, 2) + "\n"
-  );
+version = "0.0.1"
+
+import {
+  "mizchi/js@0.13.1",
+}
+
+license = "MIT"
+preferred_target = "js"
+`;
+  fs.writeFileSync(path.join(projectDir, "moon.mod"), moonMod);
+
+  const moonPkg = `import {
+  "mizchi/js",
+}
+
+supported_targets = "js"
+`;
+  fs.writeFileSync(path.join(projectDir, "moon.pkg"), moonPkg);
 
   // Generate {pkgName}.mbt
   const libMbt = `// ${pkgName} - Generated by mbts
@@ -326,7 +350,7 @@ pub fn hello() -> String {
 
   // Generate .gitignore
   const gitignore = `.mooncakes
-target
+_build
 dist
 `;
   fs.writeFileSync(path.join(projectDir, ".gitignore"), gitignore);
@@ -348,8 +372,8 @@ MIT
   fs.writeFileSync(path.join(projectDir, "README.md"), readme);
 
   console.log(`Created new MoonBit project: ${pkgName}/`);
-  console.log(`  moon.mod.json  - Module config (${user}/${pkgName})`);
-  console.log(`  moon.pkg.json  - Package config`);
+  console.log(`  moon.mod  - Module config (${user}/${pkgName})`);
+  console.log(`  moon.pkg  - Package config`);
   console.log(`  ${pkgName}.mbt - Source file`);
   console.log(`  .gitignore     - Git ignore`);
   console.log(`  README.md      - Documentation`);
@@ -359,53 +383,12 @@ MIT
   console.log(`  mbts build .`);
 }
 
-/**
- * Get module name from moon.mod.json
- */
-function getModuleName(dir: string): string | null {
-  const moonModPath = path.join(dir, "moon.mod.json");
-  if (fs.existsSync(moonModPath)) {
-    try {
-      const mod = JSON.parse(fs.readFileSync(moonModPath, "utf8"));
-      return mod.name || null;
-    } catch {
-      // ignore
-    }
-  }
-  return null;
+function moduleRelativePath(from: string, to: string): string {
+  const relative = path.relative(from, to).split(path.sep).join("/");
+  return relative.startsWith(".") ? relative : `./${relative}`;
 }
 
-/**
- * Generate JS glue code that re-exports from the built module
- */
-function generateJsGlue(
-  exports: string[],
-  moduleName: string,
-  outDir: string = "dist"
-): string {
-  // MoonBit builds to: target/js/release/build/{pkgName}.js
-  // where pkgName is the last part of the module name (after /)
-  const pkgName = moduleName.includes("/")
-    ? moduleName.split("/").pop()!
-    : moduleName;
-
-  // Calculate relative path from outDir to target
-  const depth = outDir.split("/").filter(Boolean).length;
-  const prefix = "../".repeat(depth);
-  const relativePath = `${prefix}target/js/release/build/${pkgName}.js`;
-
-  const lines = [
-    "// Generated by mbts build - DO NOT EDIT",
-    `export { ${exports.join(", ")} } from "${relativePath}";`,
-  ];
-
-  return lines.join("\n") + "\n";
-}
-
-/**
- * Generate package.json for distribution
- */
-function generateDistPackageJson(pkgName: string, outDir: string): string {
+function generateDistPackageJson(pkgName: string, outDir: string, artifactDir: string): string {
   const pkg = {
     name: pkgName,
     type: "module",
@@ -416,10 +399,7 @@ function generateDistPackageJson(pkgName: string, outDir: string): string {
         default: `./${outDir}/${pkgName}.js`,
       },
     },
-    files: [
-      outDir,
-      "target/js/release/build",
-    ],
+    files: [outDir, artifactDir],
   };
   return JSON.stringify(pkg, null, 2) + "\n";
 }
@@ -443,80 +423,44 @@ async function buildCommand(
     pkgDir = path.dirname(resolvedPath);
   }
 
-  const runCommand = (cmd: string, description: string): boolean => {
+  const runMoon = (args: string[], description: string): void => {
     console.log(`\n> ${description}`);
-    console.log(`$ ${cmd}`);
-    try {
-      execSync(cmd, { cwd: pkgDir, stdio: "inherit" });
-      return true;
-    } catch (error) {
-      console.error(`Error: ${description} failed`);
-      return false;
-    }
+    execFileSync("moon", args, { cwd: pkgDir, stdio: "inherit" });
   };
 
-  // Get module name for JS glue generation
-  const moduleName = getModuleName(pkgDir);
-  if (!moduleName) {
-    console.error("Error: Could not find module name in moon.mod.json");
-    process.exit(1);
-  }
-
   const pkgName = getPackageName(pkgDir);
+  runMoon(["check", "--target", "js", "."], "Type checking");
+  runMoon(["info", "--target", "js", "."], "Generating .mbti");
 
-  // Step 1: moon check
-  if (!runCommand("moon check", "Type checking")) {
-    process.exit(1);
-  }
-
-  // Step 2: moon info (generates .mbti)
-  if (!runCommand("moon info", "Generating .mbti")) {
-    process.exit(1);
-  }
-
-  // Step 3: mbts link (generates __jsglue.mbt for generic functions)
   console.log("\n> Updating exports");
-  await linkCommand(pkgDir, { includeMethods: true, targets: ["js"] });
-
-  // Step 4: moon build --target js (now includes __jsglue.mbt)
-  if (!runCommand("moon build --target js", "Building for JS target")) {
-    process.exit(1);
+  const exports = await linkCommand(pkgDir, { includeMethods: true, targets: ["js"] });
+  console.log("\n> Building for JS target");
+  const stdout = execFileSync(
+    "moon",
+    ["build", "--target", "js", "--release", "--output-json", "."],
+    { cwd: pkgDir, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
+  );
+  const artifact = stdout.trim().split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+    .find((item) => item.$message_type === "artifact" && item.target_backend === "js");
+  if (!artifact) {
+    throw new Error(`MoonBit did not produce a JS artifact for ${pkgDir}`);
   }
 
-  // Create output directory
   const distPath = path.join(pkgDir, outDir);
-  if (!fs.existsSync(distPath)) {
-    fs.mkdirSync(distPath, { recursive: true });
-  }
-
-  // Step 5: Generate .d.ts to dist/
+  fs.mkdirSync(distPath, { recursive: true });
   console.log("\n> Generating .d.ts");
   await dtsCommand(pkgDir, { out: distPath, naming });
 
-  // Step 6: Generate JS glue code to dist/
-  console.log("\n> Generating JS glue");
-  const mbtiPath = findMbtiFile(pkgDir);
-  if (mbtiPath) {
-    const mbtiContent = fs.readFileSync(mbtiPath, "utf8");
-    const exports = getExportNames(mbtiContent, {
-      includeMethods: true,
-      publicOnly: true,
-    });
+  const jsGluePath = path.join(distPath, `${pkgName}.js`);
+  const importPath = moduleRelativePath(distPath, artifact.path);
+  fs.writeFileSync(jsGluePath, `// Generated by mbts build - DO NOT EDIT\nexport { ${exports.join(", ")} } from ${JSON.stringify(importPath)};\n`);
+  console.log(`Generated ${jsGluePath}`);
 
-    if (exports.length > 0) {
-      const jsGluePath = path.join(distPath, `${pkgName}.js`);
-      const jsGlue = generateJsGlue(exports, moduleName, outDir);
-      fs.writeFileSync(jsGluePath, jsGlue);
-      console.log(`Generated ${jsGluePath}`);
-      console.log(`  Exports: ${exports.length} functions`);
-    }
-  }
-
-  // Step 7: Generate package.json for distribution (at root)
-  console.log("\n> Generating package.json");
   const rootPkgJsonPath = path.join(pkgDir, "package.json");
-  const distPkgJson = generateDistPackageJson(pkgName, outDir);
-  fs.writeFileSync(rootPkgJsonPath, distPkgJson);
+  const artifactDir = path.relative(pkgDir, path.dirname(artifact.path)).split(path.sep).join("/");
+  fs.writeFileSync(rootPkgJsonPath, generateDistPackageJson(pkgName, outDir, artifactDir));
   console.log(`Generated ${rootPkgJsonPath}`);
 
   console.log("\n✓ Build completed successfully");
@@ -594,7 +538,7 @@ mbts - MoonBit TypeScript Type Generator
 Usage:
   mbts new <pkgname> --user <name>  Create a new MoonBit project
   mbts build <path>                 Build project (check, build, link, dts)
-  mbts link <path>                  Update moon.pkg.json with exports from .mbti
+  mbts link <path>                  Update moon.pkg with exports from .mbti
   mbts dts <src> [--out <dir>]      Generate .d.ts from .mbti
   mbts mbt <file.d.ts> [options]    Generate .mbt from .d.ts
 
@@ -604,10 +548,10 @@ Commands:
           --user <name> is required for module naming (user/pkgname)
 
   build   Run full build pipeline:
-          moon check -> moon build --target js -> moon info -> mbts link -> mbts dts
+          moon check -> moon info -> mbts link -> moon build --target js -> mbts dts
 
-  link    Update moon.pkg.json's link.js.exports section
-          <path> can be a directory or moon.pkg.json path
+  link    Update a package manifest's link exports
+          <path> can be a directory or a moon.pkg path
 
   dts     Generate TypeScript definition file from .mbti
           <src> is the source directory containing .mbti
@@ -644,7 +588,7 @@ Examples:
 
   # Update exports after running 'moon info'
   $ moon info
-  $ mbts link src/moon.pkg.json
+  $ mbts link src/moon.pkg
 
   # Generate .d.ts to js/ directory
   $ mbts dts src --out js

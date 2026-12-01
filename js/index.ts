@@ -12,7 +12,7 @@ import {
   parse_mbti_to_json,
   generate_mbt_from_json,
   generate_dts_from_mbt_string,
-} from "../target/js/release/build/cli/cli.js";
+} from "../_build/js/release/build/cli/cli.js";
 
 // ============================================================
 // Preprocessing (handle syntax moonbitlang/parser doesn't support)
@@ -30,7 +30,6 @@ import {
  * - pub(all) type declarations
  * - let declarations (module-level values)
  * - impl TypeName { ... } blocks (non-pub)
- * - pub(all) suberror declarations
  *
  * @param content - Original MBTI content
  * @returns Preprocessed content
@@ -65,13 +64,13 @@ export function preprocessMbti(content: string): string {
       continue;
     }
 
-    // Skip let declarations (module-level values)
-    if (/^let\s+\w+\s*:/.test(trimmed)) {
+    // Older single-line public suberrors contain a bare payload type.
+    if (/^pub\(all\)\s+suberror\s+\w+\s+(?:[A-Z@]|\().*$/.test(trimmed) && !trimmed.includes("{")) {
       continue;
     }
 
-    // Skip pub(all) suberror declarations
-    if (/^pub\(all\)\s+suberror\s+/.test(trimmed)) {
+    // Skip let declarations (module-level values)
+    if (/^let\s+\w+\s*:/.test(trimmed)) {
       continue;
     }
 

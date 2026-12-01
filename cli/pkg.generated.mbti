@@ -14,6 +14,8 @@ pub fn generate_mbt_from_json(String) -> String
 
 pub fn parse_mbti_to_json(String, String) -> String
 
+pub fn plan_moon_pkg_exports(String, FixedArray[String], FixedArray[String]) -> String
+
 // Errors
 
 // Types and methods
@@ -21,4 +23,3 @@ pub fn parse_mbti_to_json(String, String) -> String
 // Type aliases
 
 // Traits
-

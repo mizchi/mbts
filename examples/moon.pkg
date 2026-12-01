@@ -1,10 +1,17 @@
-{
-  "import": [
-    "mizchi/js"
-  ],
-  "is-main": true,
-  "link": {
+import {
+  "mizchi/js",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"
+
+warnings = "-6"
+
+options(
+  link: {
     "js": {
+      "format": "esm",
       "exports": [
         "__jsglue_identity",
         "add",
@@ -15,9 +22,8 @@
         "create_user",
         "distance",
         "greet",
-        "__jsglue_identity",
-        "identity_any"
-      ]
-    }
-  }
-}
+        "identity_any",
+      ],
+    },
+  },
+)
