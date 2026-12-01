@@ -28,3 +28,6 @@ jobs:
       - run: moon test --target js
       - run: pnpm build
       - run: pnpm test
+      - name: Build the FFI runtime sample
+        working-directory: runtime-test
+        run: moon build --target js --release

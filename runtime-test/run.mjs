@@ -39,7 +39,7 @@ CounterFactory.prototype.getValue = function(self) {
 globalThis.Counter = CounterFactory;
 
 // Now import and run the generated MoonBit code
-const mbt = await import('./target/js/release/build/src/src.js');
+const mbt = await import('./_build/js/release/build/src/src.js');
 
 // Test Promise (async function)
 console.log("\n--- Testing Promise ---");
