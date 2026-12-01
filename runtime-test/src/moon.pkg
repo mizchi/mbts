@@ -1,0 +1,11 @@
+import {
+  "mizchi/js",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"
+
+options(
+  link: { "js": { "format": "esm", "exports": [ "test_promise" ] } },
+)

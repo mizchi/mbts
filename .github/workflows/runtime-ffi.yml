@@ -1,0 +1,36 @@
+name: Runtime FFI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - runtime-test/src/ffi.mbt
+  pull_request:
+    paths:
+      - runtime-test/src/ffi.mbt
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: runtime-test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon update
+      - run: moon build --target js --release
+      - name: Verify JavaScript interop
+        run: |
+          node run.mjs | tee runtime.log
+          grep -Fx 'get_length([1,2,3,4,5]) = 5' runtime.log
+          grep -Fx 'test_promise() = Fetched: https://example.com/api' runtime.log
