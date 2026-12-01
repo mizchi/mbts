@@ -2,9 +2,10 @@ name: Runtime FFI
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/mbts-pr2-current-ci]
     paths:
       - runtime-test/src/ffi.mbt
+      - .github/workflows/runtime-ffi.yml
   pull_request:
     paths:
       - runtime-test/src/ffi.mbt
